@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CrashVisionAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-logo">
+            <span class="logo-icon">🚗</span>
+            <span class="logo-text">CrashVision<span class="logo-ai">AI</span></span>
+        </div>
+        <div class="nav-badge">PRO</div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <h1 class="hero-title">AI-Powered Accident Detection</h1>
+        <p class="hero-subtitle">Upload any traffic footage and let our AI detect collisions, assess severity, and generate instant reports.</p>
+
+        <div class="stats-row">
+            <div class="stat">
+                <span class="stat-number">YOLOv8</span>
+                <span class="stat-label">Model</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat">
+                <span class="stat-number">99ms</span>
+                <span class="stat-label">Per Frame</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat">
+                <span class="stat-number">3</span>
+                <span class="stat-label">Severity Levels</span>
+            </div>
+
+            <div class="hero-buttons">
+                <button>Live Demo</button>
+                <button>Github</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN CARD -->
+    <main class="main">
+
+        <div class="upload-card" id="uploadCard">
+            <form action="/" method="POST" enctype="multipart/form-data" id="uploadForm">
+
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-icon">🎬</div>
+                    <p class="drop-title">Drag & Drop your video here</p>
+                    <p class="drop-sub">or click to browse</p>
+                    <input type="file" name="video" id="videoInput" accept="video/*" style="display:none;">
+                    <div class="file-name" id="fileName">No file selected</div>
+                </div>
+
+                <button type="submit" class="analyze-btn" id="analyzeBtn">
+                    🔍 Analyze Video
+                </button>
+
+            </form>
+        </div>
+
+        <!-- LOADING -->
+        <div class="loading-card" id="loadingCard" style="display:none;">
+            <div class="spinner"></div>
+            <h2 class="loading-title">Analyzing footage...</h2>
+            <p class="loading-sub">AI is scanning frame by frame. This may take a moment.</p>
+            <div class="loading-steps">
+                <div class="step active" id="step1">📦 Loading model</div>
+                <div class="step" id="step2">🎯 Detecting vehicles</div>
+                <div class="step" id="step3">💥 Checking collisions</div>
+                <div class="step" id="step4">📊 Generating report</div>
+            </div>
+        </div>
+
+        <!-- RESULT -->
+        
+                {% if result %}
+    {% if result.accident_detected %}
+    <div class="result-card accident">
+        <div class="result-header">
+            <span class="result-icon">⚠️</span>
+            <div>
+                <h2 class="result-title">{{ result.total_crashes }} Crash(es) Detected</h2>
+                <p class="result-subtitle">Collision confirmed by AI analysis</p>
+            </div>
+        </div>
+
+        {% for acc in result.accidents %}
+        <div class="crash-block">
+            <div class="crash-number">Crash #{{ loop.index }}</div>
+            <div class="result-grid">
+                <div class="result-item severity-{{ acc.severity | lower }}">
+                    <span class="item-label">Severity 🔥</span>
+                    <span class="item-value">{{ acc.severity }}</span>
+                </div>
+                <div class="result-item">
+                    <span class="item-label">Confidence 🎯</span>
+                    <span class="item-value">{{ acc.confidence }}%</span>
+                </div>
+                <div class="result-item">
+                    <span class="item-label">Timestamp ⏱</span>
+                    <span class="item-value">{{ acc.timestamp }}</span>
+                </div>
+                <div class="result-item">
+                    <span class="item-label">Vehicles 🚗</span>
+                    <span class="item-value">{{ acc.pair }}</span>
+                </div>
+            </div>
+            <div class="confidence-bar-wrap">
+                <div class="confidence-label">AI Confidence</div>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" style="width: {{ acc.confidence }}%"></div>
+                </div>
+                <div class="confidence-pct">{{ acc.confidence }}%</div>
+            </div>
+        </div>
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+    <div class="result-card safe">
+        <div class="result-header">
+            <span class="result-icon">✅</span>
+            <div>
+                <h2 class="result-title">No Accident Detected</h2>
+                <p class="result-subtitle">No collision found in this footage</p>
+            </div>
+        </div>
+        <p class="safe-msg">All vehicles moving normally. No anomalies detected.</p>
+    </div>
+    {% endif %}
+
+    <button class="reset-btn" onclick="window.location.href='/'">🔄 Analyze Another Video</button>
+{% endif %}
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>Built with YOLOv8 + OpenCV + Flask &nbsp;|&nbsp; CrashVisionAI &copy; 2026</p>
+    </footer>
+
+<script>
+    const dropZone = document.getElementById('dropZone');
+    const videoInput = document.getElementById('videoInput');
+    const fileName = document.getElementById('fileName');
+    const uploadForm = document.getElementById('uploadForm');
+    const loadingCard = document.getElementById('loadingCard');
+    const uploadCard = document.getElementById('uploadCard');
+
+    // FIX: click on dropzone opens file browser
+    dropZone.addEventListener('click', function(e) {
+        e.stopPropagation();
+        videoInput.click();
+    });
+
+    // File selected via browser
+    videoInput.addEventListener('change', function() {
+        if (videoInput.files.length > 0) {
+            fileName.textContent = '✅ ' + videoInput.files[0].name;
+            fileName.style.color = '#ff4444';
+        }
+    });
+
+    // Drag over
+    dropZone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        dropZone.classList.add('drag-active');
+    });
+
+    dropZone.addEventListener('dragleave', function() {
+        dropZone.classList.remove('drag-active');
+    });
+
+    // Drop file
+    dropZone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        dropZone.classList.remove('drag-active');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            // create a DataTransfer to assign files to input
+            const dt = new DataTransfer();
+            dt.items.add(files[0]);
+            videoInput.files = dt.files;
+            fileName.textContent = '✅ ' + files[0].name;
+            fileName.style.color = '#ff4444';
+        }
+    });
+
+    // Form submit - show loading screen
+    uploadForm.addEventListener('submit', function(e) {
+        if (videoInput.files.length === 0) {
+            e.preventDefault();
+            alert('Please select a video file first.');
+            return;
+        }
+        uploadCard.style.display = 'none';
+        loadingCard.style.display = 'flex';
+
+        // animate loading steps
+        const steps = ['step1', 'step2', 'step3', 'step4'];
+        steps.forEach(function(id, i) {
+            setTimeout(function() {
+                document.getElementById(id).classList.add('active');
+            }, i * 2500);
+        });
+    });
+</script>
+
+</body>
+</html>
